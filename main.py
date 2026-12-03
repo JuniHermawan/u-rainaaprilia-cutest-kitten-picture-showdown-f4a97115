@@ -4,21 +4,22 @@ Writes the entry image (a tiny grey kitten peeking over a cream
 blanket, one paw reaching toward the viewer) to
 $MAKEFUN_OUTPUT_DIR/entry.png (default /output/entry.png).
 
-Deterministic: the image bytes are shipped in the repo as image.b64
-and decoded here. Standard library only; no randomness, no clock,
-no network.
+Deterministic: the image bytes are shipped in the repo as kitten.png
+and copied here unchanged. Standard library only; no randomness,
+no clock, no network.
 """
 
-import base64
 import os
 from pathlib import Path
 
 
 def main() -> None:
     here = Path(__file__).resolve().parent
-    data = base64.b64decode((here / "image.b64").read_text(encoding="ascii"))
+    data = (here / "kitten.png").read_bytes()
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise ValueError("embedded image is not a PNG")
+        raise ValueError("shipped image is not a PNG")
+    if len(data) > 1_048_576:
+        raise ValueError("shipped image exceeds the 1 MiB entry cap")
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "entry.png").write_bytes(data)
